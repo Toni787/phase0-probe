@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Character animation preview</title>
+<style>
+  :root{
+    --bg:#15181d; --panel:#1e232a; --line:#333b46; --ink:#eef1f5; --dim:#9ba5b3;
+    --accent:#4c9aff; --on:#7be0a1; --warn:#ffd166; --bad:#ff7b7b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+  main{max-width:900px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 2px}
+  h2{font-size:15px;margin:18px 0 6px}
+  p{margin:3px 0;color:var(--dim);font-size:14px}
+  .pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-top:10px}
+  label.pick{display:block;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:14px}
+  label.pick input{display:block;width:100%;margin-top:6px;color:var(--ink)}
+  #stage{position:relative;margin-top:12px;background:#222a33;border-radius:8px;overflow:hidden;touch-action:none}
+  #stage canvas{display:block;width:100%}
+  #tags{position:absolute;left:0;right:0;top:6px;display:flex;justify-content:space-around;pointer-events:none;font-size:13px}
+  #tags span{background:rgba(0,0,0,.55);padding:2px 8px;border-radius:10px}
+  #hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;color:#c9d1db;pointer-events:none}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg label{padding:10px 12px;font-size:14px;background:var(--panel);cursor:pointer}
+  .seg input{position:absolute;opacity:0}
+  .seg input:checked + span{color:#fff;font-weight:600}
+  .seg label:has(input:checked){background:var(--accent)}
+  .seg label:has(input:focus-visible){outline:3px solid var(--warn);outline-offset:-3px}
+  #clips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  button{min-height:52px;padding:10px;border:0;border-radius:8px;background:var(--panel);color:var(--ink);font-size:16px;border:1px solid var(--line)}
+  #clips button{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.4}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  select{min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:15px}
+  .small{min-height:44px;font-size:14px;padding:6px 12px}
+  .chk{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+  .card h3{margin:0 0 8px;font-size:16px}
+  dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:5px 8px;font-size:14px}
+  dt{color:var(--dim)} dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
+  .bar{height:8px;background:#0f1216;border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;width:0;background:var(--on)}
+  .ok{color:var(--on)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  #msg{min-height:20px;font-size:13px;color:var(--warn);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Character animation preview</h1>
+  <p>Your files are read on this phone only. Nothing is uploaded and the models and textures are not edited.</p>
+
+  <div class="pickers">
+    <label class="pick">Character 1 file (character1_rigged.glb)
+      <input id="f1" type="file" accept=".glb">
+    </label>
+    <label class="pick">Character 2 file (character2_rigged.glb)
+      <input id="f2" type="file" accept=".glb">
+    </label>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <div id="stage">
+    <div id="tags"><span>Character 1</span><span>Character 2</span></div>
+    <div id="hint">Drag to turn the view. Pinch to zoom.</div>
+  </div>
+
+  <h2>Play on</h2>
+  <div class="row">
+    <div class="seg" role="radiogroup" aria-label="Which character the buttons control">
+      <label><input type="radio" name="tgt" value="both" checked><span>Both</span></label>
+      <label><input type="radio" name="tgt" value="0"><span>Character 1</span></label>
+      <label><input type="radio" name="tgt" value="1"><span>Character 2</span></label>
+    </div>
+  </div>
+
+  <div id="clips"></div>
+
+  <div class="row">
+    <button id="pause" class="small">Pause</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="0.25">0.25x speed</option>
+      <option value="0.5">0.5x speed</option>
+      <option value="1" selected>1x speed</option>
+      <option value="2">2x speed</option>
+    </select>
+    <button id="cam" class="small">Reset view</button>
+  </div>
+  <div class="row">
+    <label class="chk"><input id="floor" type="checkbox" checked> Scroll the floor at the walking speed (feet should stay planted)</label>
+    <label class="chk"><input id="rev" type="checkbox"> Reverse floor direction</label>
+  </div>
+
+  <h2>Animation status</h2>
+  <div class="cards" id="cards"></div>
+  <p id="fps"></p>
+  <p>Preview lighting is neutral and belongs to this page, not to the characters. Colors can look a little different from the final render.</p>
+</main>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const CLIPS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'HeadTurn'];
+const LOOPING = new Set(['Idle', 'Walk', 'Run']);
+const FALLBACK_SPEED = { Walk: 0.371, Run: 1.075 };      // model units per second, used only if the file has no speed note
+const SLOT_X = [-0.55, 0.55];
+const st = { target: 'both', paused: false, speed: 1, floor: true, rev: false };
+const chars = [null, null];
+
+/* ---------------- scene ---------------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+stage.insertBefore(renderer.domElement, stage.firstChild);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2b333c);
+const camera = new THREE.PerspectiveCamera(30, 4 / 3, 0.05, 80);
+const HOME = new THREE.Vector3(0.0, 0.8, 3.4);
+const TARGET = new THREE.Vector3(0, 0.5, 0);
+camera.position.copy(HOME);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(TARGET);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 1.5;
+controls.maxDistance = 7;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4a5563, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(1, 2, 2);
+scene.add(sun);
+
+// checkerboard floor (only used to show walking speed)
+const cv = document.createElement('canvas');
+cv.width = cv.height = 128;
+const g = cv.getContext('2d');
+g.fillStyle = '#56616d'; g.fillRect(0, 0, 128, 128);
+g.fillStyle = '#4a5460'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+const floorTex = new THREE.CanvasTexture(cv);
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+floorTex.colorSpace = THREE.SRGBColorSpace;
+floorTex.repeat.set(40, 40);
+floorTex.anisotropy = 4;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ map: floorTex }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+function resize() {
+  const w = Math.max(280, stage.clientWidth);
+  const h = Math.round(w * 0.75);
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', resize);
+resize();
+
+/* ---------------- loading ---------------- */
+const msg = t => { $('msg').textContent = t || ''; };
+
+function disposeChar(c) {
+  if (!c) return;
+  scene.remove(c.root);
+  c.root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); });
+    }
+  });
+}
+
+function rootSpeedOf(c, clipName) {
+  try {
+    const a = (c.gltf.parser.json.animations || []).find(x => x.name === clipName);
+    const v = a && a.extras && a.extras.rootSpeedUnitsPerSec;
+    if (typeof v === 'number') return v;
+  } catch (e) { /* fall through */ }
+  return FALLBACK_SPEED[clipName] || 0;
+}
+
+function bindingReport(gltf) {
+  const per = {}; let ok = 0, total = 0;
+  for (const clip of gltf.animations) {
+    let good = 0;
+    for (const t of clip.tracks) {
+      const p = THREE.PropertyBinding.parseTrackName(t.name);
+      if (THREE.PropertyBinding.findNode(gltf.scene, p.nodeName)) good++;
+    }
+    per[clip.name] = [good, clip.tracks.length];
+    ok += good; total += clip.tracks.length;
+  }
+  return { per, ok, total };
+}
+
+function buildChar(slot, gltf, file) {
+  let skinned = 0, bones = [];
+  gltf.scene.traverse(o => {
+    if (o.isSkinnedMesh) { skinned++; o.frustumCulled = false; if (!bones.length) bones = o.skeleton.bones; }
+  });
+  const root = gltf.scene;
+  root.position.x = SLOT_X[slot];
+  scene.add(root);
+
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  const missing = [];
+  for (const name of CLIPS) {
+    const clip = THREE.AnimationClip.findByName(gltf.animations, name);
+    if (!clip) { missing.push(name); continue; }
+    const a = mixer.clipAction(clip);
+    if (LOOPING.has(name)) a.setLoop(THREE.LoopRepeat, Infinity);
+    else { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; }
+    actions[name] = a;
+  }
+  const find = re => bones.find(b => re.test(b.name));
+  const c = {
+    slot, file, gltf, root, mixer, actions, missing, skinned, boneCount: bones.length,
+    binding: bindingReport(gltf), current: null, currentName: '—', loops: 0, updates: 0,
+    track: { hips: find(/^Hips$/), pts: [find(/^Head$/), find(/^Hand\.?L$/), find(/^Hand\.?R$/), find(/^Foot\.?L$/), find(/^Foot\.?R$/)].filter(Boolean) },
+    prev: [], prevT: 0, motion: 0, hipsY: 0, prevQ: null, headRot: 0
+  };
+  c.head = find(/^Head$/);
+  mixer.addEventListener('loop', e => { if (e.action === c.current) c.loops++; });
+  mixer.addEventListener('finished', e => {
+    if (e.action === c.current && !LOOPING.has(c.currentName)) play(c, 'Idle', 0.2);
+  });
+  return c;
+}
+
+async function loadFile(slot, file) {
+  if (!file) return;
+  msg('Character ' + (slot + 1) + ': reading ' + file.name + ' (' + (file.size / 1e6).toFixed(1) + ' MB)...');
+  try {
+    const buf = await file.arrayBuffer();
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+    disposeChar(chars[slot]);
+    const c = buildChar(slot, gltf, file);
+    chars[slot] = c;
+    if (!c.skinned) msg('Character ' + (slot + 1) + ': this file has NO skeleton (it is not rigged). Pick the *_rigged.glb file.');
+    else if (c.missing.length) msg('Character ' + (slot + 1) + ': missing clips: ' + c.missing.join(', '));
+    else msg('');
+    if (c.actions.Idle) play(c, 'Idle', 0);
+    renderCards();
+    syncButtons();
+  } catch (e) {
+    msg('Character ' + (slot + 1) + ' failed to load: ' + (e && e.message ? e.message : e));
+  }
+}
+$('f1').onchange = e => loadFile(0, e.target.files[0]);
+$('f2').onchange = e => loadFile(1, e.target.files[0]);
+
+/* ---------------- playback ---------------- */
+function play(c, name, fade = 0.25) {
+  const next = c.actions[name];
+  if (!next) return false;
+  const prev = c.current;
+  next.reset();
+  next.enabled = true;
+  next.setEffectiveTimeScale(1);
+  next.setEffectiveWeight(1);
+  next.play();
+  if (prev && prev !== next) prev.crossFadeTo(next, fade, false);
+  c.current = next;
+  c.currentName = name;
+  c.loops = 0;
+  return true;
+}
+
+function targets() {
+  if (st.target === 'both') return chars.filter(Boolean);
+  const c = chars[Number(st.target)];
+  return c ? [c] : [];
+}
+
+const clipsBox = $('clips');
+for (const name of CLIPS) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.dataset.clip = name;
+  b.disabled = true;
+  b.onclick = () => {
+    const list = targets();
+    if (!list.length) { msg('Load a character file first.'); return; }
+    list.forEach(c => { if (!play(c, name)) msg('Character ' + (c.slot + 1) + ' has no clip named ' + name); });
+  };
+  clipsBox.appendChild(b);
+}
+function syncButtons() {
+  const any = chars.some(Boolean);
+  clipsBox.querySelectorAll('button').forEach(b => { b.disabled = !any; });
+}
+document.querySelectorAll('input[name=tgt]').forEach(r => { r.onchange = () => { st.target = r.value; }; });
+$('pause').onclick = () => { st.paused = !st.paused; $('pause').textContent = st.paused ? 'Resume' : 'Pause'; };
+$('speed').onchange = e => { st.speed = Number(e.target.value); };
+$('cam').onclick = () => { camera.position.copy(HOME); controls.target.copy(TARGET); controls.update(); };
+$('floor').onchange = e => { st.floor = e.target.checked; };
+$('rev').onchange = e => { st.rev = e.target.checked; };
+
+/* ---------------- status cards ---------------- */
+const cardsBox = $('cards');
+function renderCards() {
+  cardsBox.innerHTML = '';
+  for (let i = 0; i < 2; i++) {
+    const c = chars[i];
+    const d = document.createElement('div');
+    d.className = 'card';
+    if (!c) {
+      d.innerHTML = '<h3>Character ' + (i + 1) + '</h3><p>No file loaded yet.</p>';
+    } else {
+      const bad = c.binding.ok !== c.binding.total;
+      d.innerHTML =
+        '<h3>Character ' + (i + 1) + '</h3><dl>' +
+        '<dt>File</dt><dd>' + c.file.name + '</dd>' +
+        '<dt>Skeleton</dt><dd class="' + (c.skinned ? 'ok' : 'bad') + '">' + (c.skinned ? c.boneCount + ' bones, skinned mesh' : 'none (not rigged)') + '</dd>' +
+        '<dt>Clips found</dt><dd class="' + (c.missing.length ? 'warn' : 'ok') + '">' + (CLIPS.length - c.missing.length) + ' of ' + CLIPS.length + (c.missing.length ? ' (missing ' + c.missing.join(', ') + ')' : '') + '</dd>' +
+        '<dt>Bound to bones</dt><dd class="' + (bad ? 'bad' : 'ok') + '">' + c.binding.ok + ' of ' + c.binding.total + ' animation tracks</dd>' +
+        '<dt>Now playing</dt><dd id="np' + i + '"></dd>' +
+        '<dt>State</dt><dd id="ss' + i + '"></dd>' +
+        '<dt>Clip time</dt><dd><span id="ct' + i + '"></span><div class="bar"><i id="pb' + i + '"></i></div></dd>' +
+        '<dt>Blend</dt><dd id="bl' + i + '"></dd>' +
+        '<dt>Loops done</dt><dd id="lp' + i + '"></dd>' +
+        '<dt>Bones moving</dt><dd id="bm' + i + '"></dd>' +
+        '<dt>Hips height</dt><dd id="hy' + i + '"></dd>' +
+        '<dt>Walk speed</dt><dd id="rs' + i + '"></dd>' +
+        '</dl>';
+    }
+    cardsBox.appendChild(d);
+  }
+}
+renderCards();
+
+const tmp = new THREE.Vector3();
+function sample(c, dt) {
+  const pts = c.track.pts;
+  const now = pts.map(b => b.getWorldPosition(new THREE.Vector3()));
+  if (c.prev.length === now.length && dt > 0) {
+    let s = 0;
+    for (let k = 0; k < now.length; k++) s += now[k].distanceTo(c.prev[k]);
+    c.motion = s / now.length / dt;
+  }
+  c.prev = now;
+  if (c.track.hips) c.hipsY = c.track.hips.getWorldPosition(tmp).y;
+  if (c.head) {
+    const q = c.head.getWorldQuaternion(new THREE.Quaternion());
+    if (c.prevQ && dt > 0) c.headRot = q.angleTo(c.prevQ) / dt * 180 / Math.PI;
+    c.prevQ = q;
+  }
+}
+
+function updateCards() {
+  chars.forEach((c, i) => {
+    if (!c) return;
+    const a = c.current, name = c.currentName;
+    const dur = a ? a.getClip().duration : 0;
+    $('np' + i).textContent = name;
+    const once = !LOOPING.has(name);
+    $('ss' + i).textContent = st.paused ? 'Paused' : (once ? 'Playing once, then back to Idle' : 'Looping');
+    $('ss' + i).className = st.paused ? 'warn' : 'ok';
+    const t = a ? a.time : 0;
+    $('ct' + i).textContent = t.toFixed(2) + ' s of ' + dur.toFixed(2) + ' s';
+    $('pb' + i).style.width = (dur ? Math.min(100, (t / dur) * 100) : 0) + '%';
+    const blend = [];
+    for (const n in c.actions) { const w = c.actions[n].getEffectiveWeight(); if (c.actions[n].enabled && w > 0.01) blend.push(n + ' ' + Math.round(w * 100) + '%'); }
+    $('bl' + i).textContent = blend.join(', ') || '—';
+    $('lp' + i).textContent = LOOPING.has(name) ? String(c.loops) : '—';
+    const moving = (c.motion > 0.002 || c.headRot > 2) && !st.paused;
+    $('bm' + i).textContent = (moving ? 'yes' : 'no') + ' (positions ' + c.motion.toFixed(3) + ' units/s, head turning ' + c.headRot.toFixed(0) + ' deg/s)';
+    $('bm' + i).className = moving ? 'ok' : 'warn';
+    $('hy' + i).textContent = c.hipsY.toFixed(3) + ' units';
+    const sp = rootSpeedOf(c, name);
+    $('rs' + i).textContent = sp ? sp.toFixed(3) + ' units/s (in-place clip)' : 'not a walking clip';
+  });
+}
+
+/* ---------------- main loop ---------------- */
+const clock = new THREE.Clock();
+let acc = 0, frames = 0, fpsT = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.1, clock.getDelta());
+  if (!st.paused) {
+    chars.forEach(c => { if (c) { c.mixer.timeScale = st.speed; c.mixer.update(dt); c.updates++; } });
+    // floor speed only when every loaded character has the same walking speed
+    const loaded = chars.filter(Boolean);
+    if (st.floor && loaded.length) {
+      const speeds = loaded.map(c => rootSpeedOf(c, c.currentName));
+      if (speeds.every(s => Math.abs(s - speeds[0]) < 1e-6) && speeds[0] > 0) {
+        const tile = 1.0;                                       // one texture tile = 1 world unit
+        floorTex.offset.y += (st.rev ? 1 : -1) * speeds[0] * st.speed * dt / tile;
+      }
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  frames++; acc += dt; fpsT += dt;
+  if (acc >= 0.1) {
+    chars.forEach(c => { if (c) sample(c, acc); });
+    updateCards();
+    acc = 0;
+  }
+  if (fpsT >= 1) { $('fps').textContent = 'Display speed: ' + Math.round(frames / fpsT) + ' frames per second'; frames = 0; fpsT = 0; }
+});
+</script>
+</body>
+</html>
