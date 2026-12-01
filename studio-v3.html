@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roblox Story Studio</title>
+<style>
+  :root{
+    --bg:#14171c; --panel:#1d2229; --panel2:#262c35; --line:#343c47; --ink:#eef1f5; --dim:#9ba5b3;
+    --accent:#4c9aff; --ok:#7be0a1; --warn:#ffd166; --bad:#ff7b7b;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;padding:10px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+  main{max-width:860px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  h1{font-size:19px;margin:0}
+  .tag{font-size:12px;color:var(--dim)}
+  p{margin:3px 0;color:var(--dim);font-size:14px}
+  #view{display:flex;justify-content:center;background:#0e1115;border-radius:8px;overflow:hidden;position:relative;touch-action:none}
+  #view canvas{display:block}
+  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+  #hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;color:#c9d1db;pointer-events:none}
+  #banner{position:absolute;left:8px;right:8px;top:8px;padding:6px 10px;background:rgba(0,0,0,.65);border-radius:8px;font-size:13px;color:var(--warn);pointer-events:none;display:none;z-index:2}
+  .transport{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:8px 0 4px}
+  #seek{width:100%;height:36px}
+  #tlabel{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;margin:2px 0 6px}
+  button,select,textarea,input[type=text],input[type=number]{font:inherit}
+  button{min-height:48px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.4}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 0}
+  summary{padding:12px;font-weight:600;cursor:pointer;min-height:48px}
+  .body{padding:0 12px 12px}
+  label.f{display:block;font-size:14px;color:var(--dim);margin:10px 0 4px}
+  select,textarea,input[type=text],input[type=number]{width:100%;min-height:46px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  input[type=range]{width:100%;min-height:32px}
+  input[type=file]{width:100%;color:var(--ink);margin-top:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{flex:1 1 30%}
+  .chips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  #sceneChips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  #sceneChips button{flex:0 0 auto;min-width:96px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sceneChips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:10px 0;min-height:32px}
+  .chk input{width:22px;height:22px;flex:0 0 auto}
+  .slot{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
+  .slot h3{margin:0 0 4px;font-size:15px}
+  dl{margin:6px 0 0;display:grid;grid-template-columns:120px 1fr;gap:4px 8px;font-size:14px}
+  dt{color:var(--dim)} dd{margin:0;font-variant-numeric:tabular-nums;word-break:break-word}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  pre{margin:8px 0 0;padding:10px;background:#000;color:#9f9;border-radius:8px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-height:320px;overflow:auto}
+  #exProg{width:100%;height:14px;margin:8px 0}
+  #exStatus{min-height:20px;font-size:13px;white-space:pre-wrap;margin:6px 0;color:var(--dim)}
+  #exSupport,#exNote{font-size:13px}
+  #msg{min-height:20px;font-size:13px;color:var(--warn);white-space:pre-wrap;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Roblox Story Studio</h1><span class="tag">Stage 3: video export</span></header>
+
+  <div id="view">
+    <div id="banner"></div>
+    <div id="fade"></div>
+    <div id="hint">Drag to orbit. Pinch to zoom.</div>
+  </div>
+
+  <div class="transport">
+    <button id="play" class="primary" disabled>Play scene</button>
+    <button id="playAll" class="primary" disabled>Play all</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+  <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Time in this scene" disabled>
+  <div id="tlabel">0.00 / 0.00 s</div>
+  <label class="chk"><input id="loop" type="checkbox"> Loop playback</label>
+  <div id="msg" role="status"></div>
+  <button id="exportOpen" class="primary" style="width:100%;margin-bottom:6px">Export Video</button>
+
+  <details open>
+    <summary>1. Characters</summary>
+    <div class="body">
+      <p>Pick your two rigged files. They are read on this phone only; nothing is uploaded and the models and textures are never edited.</p>
+      <div class="slot" id="slot0"></div>
+      <label class="f" for="f0">Character 1 file (character1_rigged.glb)</label>
+      <input id="f0" type="file" accept=".glb">
+      <div class="slot" id="slot1"></div>
+      <label class="f" for="f1">Character 2 file (character2_rigged.glb)</label>
+      <input id="f1" type="file" accept=".glb">
+      <label class="chk"><input id="remember" type="checkbox" checked> Remember these files on this phone</label>
+      <button id="forget">Forget saved files</button>
+    </div>
+  </details>
+
+  <details>
+    <summary>2. Story</summary>
+    <div class="body">
+      <p>Write or paste your whole story. To divide it, put the cursor where a new scene should start and tap "Insert scene break". A scene break is a line with three dashes.</p>
+      <textarea id="storyAll" rows="8" placeholder="Write your story here..."></textarea>
+      <div class="grid2" style="margin-top:8px">
+        <button id="brk">Insert scene break</button>
+        <button id="rebuild">Rebuild story from scenes</button>
+        <button id="mkAdd">Add scenes from story</button>
+        <button id="mkRep">Replace all scenes</button>
+      </div>
+      <p>New scenes copy the current scene's set, camera and characters. Their length starts at about 2.5 words per second. You can change every scene afterwards.</p>
+    </div>
+  </details>
+
+  <details open>
+    <summary>3. Scenes</summary>
+    <div class="body">
+      <div id="sceneChips" role="list"></div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="addScene">Add scene</button>
+        <button id="dupScene">Duplicate</button>
+        <button id="delScene">Delete</button>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <button id="moveUp">Move earlier</button>
+        <button id="moveDown">Move later</button>
+      </div>
+      <label class="f" for="title">Scene title</label>
+      <input id="title" type="text" maxlength="60">
+      <label class="f" for="sceneText">Scene text (what happens or is said; saved with the scene)</label>
+      <textarea id="sceneText" placeholder="Describe this scene..."></textarea>
+      <label class="f" for="duration">Scene length (seconds)</label>
+      <input id="duration" type="number" min="1" max="60" step="0.5" inputmode="decimal">
+      <div class="grid2">
+        <div>
+          <label class="f" for="trans">Transition into this scene</label>
+          <select id="trans"><option value="cut">Cut</option><option value="fade">Fade through black</option></select>
+        </div>
+        <div id="fadeBox">
+          <label class="f" for="fadeLen">Fade length</label>
+          <select id="fadeLen"><option value="0.4">0.4 s</option><option value="0.8">0.8 s</option><option value="1.2">1.2 s</option></select>
+        </div>
+      </div>
+      <p>A fade goes to black during the end of the previous scene and comes back at the start of this one. It does not change scene lengths.</p>
+    </div>
+  </details>
+
+  <details open>
+    <summary>4. Characters in this scene</summary>
+    <div class="body">
+      <p>Each character has its own action, facing, start position and movement. Both can act at the same time.</p>
+      <div id="actors"></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>5. Camera</summary>
+    <div class="body">
+      <div class="chips" id="camChips"></div>
+      <label class="f" for="fov">Field of view: <span id="fovVal"></span></label>
+      <input id="fov" type="range" min="18" max="60" step="1">
+      <div class="grid2" style="margin-top:8px">
+        <button id="saveView">Save this view</button>
+        <button id="revertView">Back to saved view</button>
+      </div>
+      <p>Presets are saved automatically. After you orbit with your finger, press "Save this view" to keep it for this scene. "Follow" tracks the characters in the scene.</p>
+      <label class="f" for="aspect">Frame shape</label>
+      <select id="aspect">
+        <option value="16:9">16:9 (landscape video)</option>
+        <option value="9:16">9:16 (vertical video)</option>
+        <option value="4:3">4:3</option>
+      </select>
+    </div>
+  </details>
+
+  <details>
+    <summary>6. Environment</summary>
+    <div class="body">
+      <div class="chips" id="envChips"></div>
+      <p>Simple 3D sets made in code. Uploading your own environments comes in a later phase.</p>
+      <label class="f" for="quality">Picture quality</label>
+      <select id="quality">
+        <option value="1">Fast (best for slow phones)</option>
+        <option value="1.5">Balanced</option>
+        <option value="2">Sharp</option>
+      </select>
+    </div>
+  </details>
+
+  <details>
+    <summary>7. Status and self-check</summary>
+    <div class="body">
+      <dl id="stat"></dl>
+      <button id="check" style="margin-top:10px;width:100%">Run self-check (all characters, all actions)</button>
+      <pre id="checkOut" hidden></pre>
+    </div>
+  </details>
+
+  <details id="exportBox">
+    <summary>8. Export video</summary>
+    <div class="body">
+      <p>Renders every scene in order (both characters, their actions, positions, facing, camera, Cut and Fade) at a steady 30 frames per second. The video has no sound.</p>
+      <label class="f" for="exRes">Video size</label>
+      <select id="exRes">
+        <option value="720x1280">720 x 1280 (9:16 vertical)</option>
+        <option value="1080x1920" selected>1080 x 1920 (9:16 vertical)</option>
+        <option value="1280x720">1280 x 720 (16:9 landscape)</option>
+        <option value="1920x1080">1920 x 1080 (16:9 landscape)</option>
+      </select>
+      <p id="exSupport"></p>
+      <p id="exNote" class="warn"></p>
+      <div class="grid2" style="margin-top:8px">
+        <button id="exRender" class="primary" disabled>Render Video</button>
+        <button id="exCancel" disabled>Cancel</button>
+      </div>
+      <progress id="exProg" max="1" value="0" hidden></progress>
+      <div id="exStatus" role="status"></div>
+      <button id="exDownload" class="primary" style="width:100%" disabled>Download MP4</button>
+      <p>Keep this page open and the screen on while rendering. MP4 and WebM need an internet connection the first time, to load the video packer.</p>
+    </div>
+  </details>
+</main>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const ACTIONS = ['Idle', 'Walk', 'Run', 'Jump', 'Wave', 'HeadTurn'];
+const LOOPING = new Set(['Idle', 'Walk', 'Run']);
+const FALLBACK_SPEED = { Walk: 0.371, Run: 1.075 };            // used only if a file carries no speed note
+const EPS = 1e-3;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const YAWS = [['0', 'Toward the camera'], ['45', 'Front, to the right'], ['90', 'To the right'], ['135', 'Back, to the right'],
+              ['180', 'Away from the camera'], ['-135', 'Back, to the left'], ['-90', 'To the left'], ['-45', 'Front, to the left']];
+
+/* =====================================================================
+   PROJECT DATA
+   project = { version, aspect, quality, story, scenes[], current, nextId }
+   scene   = { id, title, text, duration, env, transitionIn, fade, cam, actors[2] }
+   actor   = { present, action, repeat, yaw(deg), x, z, move }
+   ===================================================================== */
+const KEY2 = 'storyStudio.project.v2', KEY1 = 'storyStudio.project.v1';
+const PRESETS = {
+  wide:   { label: 'Wide',     pos: [0, 1.2, 4.6],   target: [0, 0.5, 0],  fov: 32 },
+  medium: { label: 'Medium',   pos: [0, 0.85, 2.4],  target: [0, 0.6, 0],  fov: 32 },
+  close:  { label: 'Close-up', pos: [0, 0.92, 1.3],  target: [0, 0.88, 0], fov: 28 },
+  side:   { label: 'Side',     pos: [3.2, 0.75, 0],  target: [0, 0.5, 0],  fov: 30 },
+  low:    { label: 'Low angle',pos: [0.3, 0.2, 2.6], target: [0, 0.65, 0], fov: 34 },
+  follow: { label: 'Follow',   pos: [0.7, 0.8, 2.6], target: [0, 0.55, 0], fov: 32 }   // offsets from the characters
+};
+const ENVS = { studio: 'Studio', street: 'Street', park: 'Park', room: 'Room' };
+
+function defaultActor(slot) { return { present: true, action: 'Idle', repeat: true, yaw: 0, x: slot === 0 ? -0.6 : 0.6, z: 0, move: false }; }
+function newScene(n, id) {
+  return { id, title: 'Scene ' + n, text: '', duration: 5, env: 'studio', transitionIn: 'cut', fade: 0.8,
+    cam: { preset: 'wide', pos: [...PRESETS.wide.pos], target: [...PRESETS.wide.target], fov: PRESETS.wide.fov },
+    actors: [defaultActor(0), defaultActor(1)] };
+}
+function normActor(raw, slot) {
+  const a = Object.assign(defaultActor(slot), raw || {});
+  a.present = !!a.present; a.repeat = !!a.repeat; a.move = !!a.move;
+  if (!ACTIONS.includes(a.action)) a.action = 'Idle';
+  a.yaw = clamp(Math.round(Number(a.yaw) || 0), -180, 180);
+  a.x = clamp(Number(a.x) || 0, -8, 8); a.z = clamp(Number(a.z) || 0, -8, 8);
+  return a;
+}
+function normScene(raw, i, id) {
+  const s = Object.assign(newScene(i + 1, id), raw || {});
+  s.id = raw && raw.id != null ? raw.id : id;
+  s.title = String(s.title || ''); s.text = String(s.text || '');
+  s.duration = clamp(Number(s.duration) || 5, 1, 60);
+  s.fade = [0.4, 0.8, 1.2].includes(Number(s.fade)) ? Number(s.fade) : 0.8;
+  s.transitionIn = s.transitionIn === 'fade' ? 'fade' : 'cut';
+  s.env = ENVS[s.env] ? s.env : 'studio';
+  s.cam = Object.assign(newScene(1, 0).cam, (raw && raw.cam) || {});
+  s.actors = [normActor(raw && raw.actors && raw.actors[0], 0), normActor(raw && raw.actors && raw.actors[1], 1)];
+  return s;
+}
+function fromV1(old, i, id) {                                   // Stage 1 projects keep working
+  const s = newScene(i + 1, id);
+  s.title = old.title || s.title; s.text = old.story || '';
+  s.duration = clamp(Number(old.duration) || 5, 1, 60);
+  s.env = ENVS[old.env] ? old.env : 'studio';
+  s.cam = Object.assign(s.cam, old.cam || {});
+  const yaw = ({ camera: 0, right: 90, left: -90, away: 180 })[old.facing] ?? 0;
+  const ch = old.character === 1 ? 1 : 0;
+  const sp = old.move ? (FALLBACK_SPEED[old.action] || 0) : 0, dist = sp * s.duration, r = yaw * Math.PI / 180;
+  s.actors = [{ ...defaultActor(0), present: false }, { ...defaultActor(1), present: false }];
+  s.actors[ch] = { present: true, action: old.action, repeat: !!old.repeat, yaw, move: !!old.move && sp > 0, x: Math.sin(r) * (-dist / 2), z: Math.cos(r) * (-dist / 2) };
+  return normScene(s, i, id);
+}
+function defaultProject() {
+  const s = newScene(1, 1);
+  s.actors[0] = { present: true, action: 'Walk', repeat: true, yaw: 90, x: -0.93, z: 0, move: true };
+  s.actors[1] = { present: true, action: 'Idle', repeat: true, yaw: 0, x: 1.0, z: 0, move: false };
+  return { version: 2, aspect: '16:9', quality: 1.5, story: '', scenes: [s], current: 0, nextId: 2 };
+}
+function loadProject() {
+  try {
+    const p2 = JSON.parse(localStorage.getItem(KEY2));
+    if (p2 && Array.isArray(p2.scenes) && p2.scenes.length) {
+      const p = { version: 2, aspect: ['16:9', '9:16', '4:3'].includes(p2.aspect) ? p2.aspect : '16:9',
+        quality: [1, 1.5, 2].includes(Number(p2.quality)) ? Number(p2.quality) : 1.5, story: String(p2.story || ''), nextId: 1 };
+      p.scenes = p2.scenes.map((s, i) => normScene(s, i, i + 1));
+      const used = new Set(); p.scenes.forEach((s, i) => { if (used.has(s.id)) s.id = 1000 + i; used.add(s.id); });
+      p.nextId = Math.max(...p.scenes.map(s => s.id)) + 1;
+      p.current = clamp(p2.current | 0, 0, p.scenes.length - 1);
+      return p;
+    }
+  } catch (e) { /* fall through */ }
+  try {
+    const p1 = JSON.parse(localStorage.getItem(KEY1));
+    if (p1 && Array.isArray(p1.scenes) && p1.scenes.length) {
+      const p = { version: 2, aspect: ['16:9', '9:16', '4:3'].includes(p1.aspect) ? p1.aspect : '16:9',
+        quality: [1, 1.5, 2].includes(Number(p1.quality)) ? Number(p1.quality) : 1.5, story: '' };
+      p.scenes = p1.scenes.map((s, i) => fromV1(s, i, i + 1));
+      p.nextId = p.scenes.length + 1; p.current = clamp(p1.current | 0, 0, p.scenes.length - 1);
+      return p;
+    }
+  } catch (e) { /* fall through */ }
+  return null;
+}
+const project = loadProject() || defaultProject();
+const S = () => project.scenes[project.current];
+const save = () => { try { localStorage.setItem(KEY2, JSON.stringify(project)); } catch (e) { /* storage full or blocked */ } };
+let saveTimer = 0;
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); };
+
+/* =====================================================================
+   THREE.JS SETUP
+   ===================================================================== */
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, project.quality));
+view.insertBefore(renderer.domElement, view.firstChild);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.05, 90);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 0.8;
+controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x4a5563, 1.2);
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(1.5, 3, 2.5);
+scene.add(hemi, sun);
+
+// The page only redraws when something changed or something is playing (saves battery and heat while editing).
+let dirty = 3;
+let exporting = false;                                     // true while a video is being rendered (Stage 3)
+const markDirty = (n = 3) => { dirty = Math.max(dirty, n); };
+controls.addEventListener('change', () => markDirty(2));
+
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  showBanner('The phone ran out of graphics memory. Reload this page. If it keeps happening, set Picture quality to Fast.');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => { markDirty(); });
+function showBanner(t) { const b = $('banner'); b.textContent = t || ''; b.style.display = t ? 'block' : 'none'; }
+const msg = t => { $('msg').textContent = t || ''; };
+
+function layoutViewport() {
+  if (exporting) return;
+  const [aw, ah] = project.aspect.split(':').map(Number);
+  const a = aw / ah;
+  const maxW = Math.max(240, view.clientWidth || (innerWidth - 20));
+  const maxH = Math.round(innerHeight * 0.62);
+  let w = maxW, h = Math.round(w / a);
+  if (h > maxH) { h = maxH; w = Math.round(h * a); }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, project.quality));
+  renderer.setSize(w, h);
+  view.style.height = h + 'px';
+  camera.aspect = a;
+  camera.updateProjectionMatrix();
+  markDirty();
+}
+addEventListener('resize', layoutViewport);
+addEventListener('orientationchange', () => setTimeout(layoutViewport, 200));
+
+/* ---------------- environments (simple shapes, no image files) ---------------- */
+const envGroup = new THREE.Group();
+scene.add(envGroup);
+const lam = c => new THREE.MeshLambertMaterial({ color: c });
+function addMesh(g, geo, mat, x = 0, y = 0, z = 0, rx = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m;
+}
+function box(g, w, h, d, x, y, z, color) { return addMesh(g, new THREE.BoxGeometry(w, h, d), lam(color), x, y + h / 2, z); }
+function ground(g, size, color) { return addMesh(g, new THREE.PlaneGeometry(size, size), lam(color), 0, 0, 0, -Math.PI / 2); }
+function strip(g, w, d, x, z, color, y = 0.004) { return addMesh(g, new THREE.PlaneGeometry(w, d), lam(color), x, y, z, -Math.PI / 2); }
+function sky(color, fogFar) {
+  scene.background = new THREE.Color(color);
+  scene.fog = fogFar ? new THREE.Fog(color, 8, fogFar) : null;
+}
+function windowTexture(repX, repY) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#7c8794'; x.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    x.fillStyle = (i + j) % 2 ? '#e9d9a0' : '#41546a';
+    x.fillRect(8 + i * 28, 8 + j * 28, 20, 20);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const ENV_BUILD = {
+  studio(g) {
+    sky(0x2b333c, 0);
+    ground(g, 80, 0x5b6571);
+    const grid = new THREE.GridHelper(80, 80, 0x7c8896, 0x68737f); grid.position.y = 0.003; g.add(grid);
+  },
+  street(g) {
+    sky(0x9cc7ee, 45);
+    ground(g, 90, 0x3d4249);
+    strip(g, 90, 5.5, 0, 4.2, 0x2f3338);
+    for (let x = -30; x < 30; x += 2) addMesh(g, new THREE.PlaneGeometry(1, 0.12), new THREE.MeshBasicMaterial({ color: 0xe9e9e9 }), x, 0.006, 4.2, -Math.PI / 2);
+    strip(g, 90, 5, 0, -1.2, 0x9aa0a6);
+    const cols = [0xb56a4a, 0x7a8fa6, 0xc9b27c, 0x8c6f9a, 0x6f9a85];
+    let x = -24, i = 0;
+    while (x < 24) {
+      const w = 2.4 + (i * 37 % 7) * 0.35, h = 3 + (i * 53 % 5) * 1.1;
+      const m = new THREE.MeshLambertMaterial({ color: cols[i % cols.length], map: windowTexture(Math.round(w / 1.1), Math.round(h / 1.1)) });
+      addMesh(g, new THREE.BoxGeometry(w, h, 2.6), m, x + w / 2, h / 2, -5.2);
+      x += w + 0.25; i++;
+    }
+    for (const lx of [-5, 1.5, 8]) {
+      box(g, 0.08, 1.7, 0.08, lx, 0, -3.4, 0x30343a);
+      addMesh(g, new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a3 }), lx, 1.78, -3.4);
+    }
+  },
+  park(g) {
+    sky(0x9ad1f5, 50);
+    ground(g, 90, 0x4f8a4a);
+    strip(g, 90, 1.8, 0, 0, 0xb59a6a);
+    const trunk = lam(0x6b4a2f), leaf = [lam(0x2f7d3a), lam(0x3f9448), lam(0x2a6e35)];
+    for (let i = 0; i < 16; i++) {
+      const tx = -22 + i * 3 + ((i * 7) % 3), tz = -4 - ((i * 5) % 5);
+      const s = 0.9 + ((i * 3) % 4) * 0.25;
+      addMesh(g, new THREE.CylinderGeometry(0.08 * s, 0.12 * s, 1.0 * s, 6), trunk, tx, 0.5 * s, tz);
+      addMesh(g, new THREE.IcosahedronGeometry(0.7 * s, 0), leaf[i % 3], tx, 1.3 * s, tz);
+      addMesh(g, new THREE.IcosahedronGeometry(0.5 * s, 0), leaf[(i + 1) % 3], tx + 0.25 * s, 1.75 * s, tz);
+    }
+    box(g, 1.2, 0.06, 0.4, 2.4, 0.38, -1.6, 0x7a5b3a);
+    box(g, 1.2, 0.35, 0.05, 2.4, 0.44, -1.78, 0x7a5b3a);
+    box(g, 0.06, 0.38, 0.4, 1.86, 0, -1.6, 0x4a4f55); box(g, 0.06, 0.38, 0.4, 2.94, 0, -1.6, 0x4a4f55);
+  },
+  room(g) {
+    sky(0x1c1f24, 0);
+    ground(g, 14, 0xa8794f);
+    box(g, 14, 3, 0.15, 0, 0, -3, 0xd9d2c3);
+    box(g, 0.15, 3, 10, -4.5, 0, 2, 0xcfc7b6); box(g, 0.15, 3, 10, 4.5, 0, 2, 0xcfc7b6);
+    box(g, 1.6, 1.1, 0.04, 2.2, 1.0, -2.9, 0x9ccbe8);
+    box(g, 2.2, 0.45, 0.9, -2.6, 0, -2.4, 0x6b7fa0);
+    box(g, 2.2, 0.5, 0.2, -2.6, 0.45, -2.8, 0x5b6f90);
+    box(g, 1.0, 0.4, 0.6, -0.2, 0, -1.6, 0x7a5b3a);
+    strip(g, 3, 2, 0, 0.2, 0xb4524a, 0.006);
+  }
+};
+let envName = '';
+function setEnvironment(name) {
+  if (name === envName) return;
+  envName = name;
+  envGroup.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }
+  });
+  envGroup.clear();
+  (ENV_BUILD[name] || ENV_BUILD.studio)(envGroup);
+  hemi.intensity = name === 'room' ? 0.9 : 1.2;
+  markDirty();
+}
+
+/* =====================================================================
+   DATABASE FOR REMEMBERED FILES (IndexedDB)
+   ===================================================================== */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('IndexedDB not available'));
+      const r = indexedDB.open('storyStudio', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('files', mode), s = t.objectStore('files'), q = fn(s);
+      t.oncomplete = () => res(q && q.result);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+  },
+  get(k) { return this.tx('readonly', s => s.get(k)); },
+  set(k, v) { return this.tx('readwrite', s => s.put(v, k)); },
+  del(k) { return this.tx('readwrite', s => s.delete(k)); }
+};
+let dbOK = false;
+
+/* =====================================================================
+   CHARACTERS (each one has its OWN skeleton, mixer and actions)
+   ===================================================================== */
+const chars = [null, null];
+const savedOnPhone = [false, false];
+
+function rootSpeedOf(c, clipName) {
+  try {
+    const a = (c.gltf.parser.json.animations || []).find(x => x.name === clipName);
+    const v = a && a.extras && a.extras.rootSpeedUnitsPerSec;
+    if (typeof v === 'number') return v;
+  } catch (e) { /* use fallback */ }
+  return FALLBACK_SPEED[clipName] || 0;
+}
+function bindingReport(gltf) {
+  let ok = 0, total = 0;
+  for (const clip of gltf.animations) for (const t of clip.tracks) {
+    total++;
+    const p = THREE.PropertyBinding.parseTrackName(t.name);
+    if (THREE.PropertyBinding.findNode(gltf.scene, p.nodeName)) ok++;
+  }
+  return { ok, total };
+}
+function disposeChar(c) {
+  if (!c) return;
+  scene.remove(c.root); scene.remove(c.blob);
+  c.root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); }); }
+  });
+}
+const blobGeo = new THREE.CircleGeometry(0.3, 20);
+function buildChar(slot, gltf, name, size) {
+  let skinned = 0, bones = [];
+  gltf.scene.traverse(o => { if (o.isSkinnedMesh) { skinned++; o.frustumCulled = false; if (!bones.length) bones = o.skeleton.bones; } });
+  const root = gltf.scene;
+  root.visible = false;
+  scene.add(root);
+  const mixer = new THREE.AnimationMixer(root);          // one mixer per character
+  const actions = {}, missing = [];
+  for (const n of ACTIONS) {
+    const clip = THREE.AnimationClip.findByName(gltf.animations, n);
+    if (!clip) { missing.push(n); continue; }
+    const a = mixer.clipAction(clip);
+    a.setLoop(THREE.LoopRepeat, Infinity);              // looping is handled by this page, so scrubbing is exact
+    a.play(); a.paused = true; a.enabled = false;
+    actions[n] = a;
+  }
+  const find = re => bones.find(b => re.test(b.name));
+  const blob = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.visible = false; scene.add(blob);
+  return {
+    slot, name, size, gltf, root, blob, mixer, actions, missing, skinned, boneCount: bones.length,
+    binding: bindingReport(gltf),
+    pts: [find(/^Head$/), find(/^Hand\.?L$/), find(/^Hand\.?R$/), find(/^Foot\.?L$/), find(/^Foot\.?R$/)].filter(Boolean),
+    hips: find(/^Hips$/), head: find(/^Head$/), prevP: [], prevQ: null, motion: 0, headRot: 0, hipsY: 0
+  };
+}
+const usable = c => !!(c && c.skinned);
+
+async function loadCharacter(slot, file, remember) {
+  msg('Character ' + (slot + 1) + ': reading ' + file.name + ' (' + (file.size / 1e6).toFixed(1) + ' MB). Please wait...');
+  try {
+    const buf = await file.arrayBuffer();
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+    disposeChar(chars[slot]);
+    const c = buildChar(slot, gltf, file.name, file.size);
+    chars[slot] = c;
+    if (!c.skinned) msg('Character ' + (slot + 1) + ': this file has no skeleton, so it cannot be animated. Pick the *_rigged.glb file.');
+    else if (c.missing.length) msg('Character ' + (slot + 1) + ': missing clips: ' + c.missing.join(', '));
+    else msg('');
+    if (remember && dbOK) {
+      try { await DB.set('char' + slot, { blob: file, name: file.name, size: file.size }); savedOnPhone[slot] = true; }
+      catch (e) { savedOnPhone[slot] = false; msg('Loaded, but this phone would not save the file for next time (' + (e && e.message || e) + ').'); }
+    }
+    renderSlots(); syncSceneUI(); evaluate();
+    return true;
+  } catch (e) {
+    msg('Character ' + (slot + 1) + ' failed to load: ' + (e && e.message ? e.message : e));
+    return false;
+  }
+}
+$('f0').onchange = e => { if (e.target.files[0]) loadCharacter(0, e.target.files[0], $('remember').checked); };
+$('f1').onchange = e => { if (e.target.files[0]) loadCharacter(1, e.target.files[0], $('remember').checked); };
+$('forget').onclick = async () => {
+  if (!dbOK) { msg('Nothing to forget: saving is not available on this browser.'); return; }
+  try { await DB.del('char0'); await DB.del('char1'); savedOnPhone[0] = savedOnPhone[1] = false; msg('Saved files removed. The characters that are open now stay open until you reload.'); renderSlots(); }
+  catch (e) { msg('Could not remove saved files: ' + (e && e.message || e)); }
+};
+function renderSlots() {
+  for (let i = 0; i < 2; i++) {
+    const c = chars[i], d = $('slot' + i);
+    if (!c) { d.innerHTML = '<h3>Character ' + (i + 1) + '</h3><p>Not loaded yet.</p>'; continue; }
+    const badBind = c.binding.ok !== c.binding.total;
+    d.innerHTML = '<h3>Character ' + (i + 1) + '</h3><dl>' +
+      '<dt>File</dt><dd>' + c.name + ' (' + (c.size / 1e6).toFixed(1) + ' MB)</dd>' +
+      '<dt>Skeleton</dt><dd class="' + (c.skinned ? 'ok' : 'bad') + '">' + (c.skinned ? c.boneCount + ' bones' : 'none (not rigged)') + '</dd>' +
+      '<dt>Actions</dt><dd class="' + (c.missing.length ? 'warn' : 'ok') + '">' + (ACTIONS.length - c.missing.length) + ' of ' + ACTIONS.length + (c.missing.length ? ' (missing ' + c.missing.join(', ') + ')' : '') + '</dd>' +
+      '<dt>Bound to bones</dt><dd class="' + (badBind ? 'bad' : 'ok') + '">' + c.binding.ok + ' of ' + c.binding.total + ' tracks</dd>' +
+      '<dt>Saved on phone</dt><dd>' + (savedOnPhone[i] ? 'yes' : 'no') + '</dd></dl>';
+  }
+}
+
+/* =====================================================================
+   POSE EVALUATION
+   Every actor is evaluated on its own: its own clip, clip time, position and facing.
+   The same scene time always gives the same pose, which Stages 3 and 4 depend on.
+   ===================================================================== */
+let t = 0, playing = false, mode = 'scene', allPaused = false, scrubbed = false, loopPlay = false;
+const speed = 1;
+let lastLayers = [[], []];
+
+function layersFor(c, a, time) {
+  const act = c.actions[a.action];
+  if (!act) return [];
+  const dur = act.getClip().duration;
+  if (LOOPING.has(a.action) || a.repeat) return [{ name: a.action, time: time % dur, weight: 1, loop: Math.floor(time / dur) }];
+  if (time < dur) return [{ name: a.action, time: Math.min(time, dur - EPS), weight: 1, loop: 0 }];
+  const fade = 0.2, w = Math.min(1, (time - dur) / fade), idle = c.actions.Idle;
+  const L = [];
+  if (w < 1) L.push({ name: a.action, time: dur - EPS, weight: 1 - w, loop: 0 });
+  if (idle) L.push({ name: 'Idle', time: (time - dur) % idle.getClip().duration, weight: w, loop: 0 });
+  return L;
+}
+function applyLayers(c, layers) {
+  const by = {}; layers.forEach(l => { by[l.name] = l; });
+  for (const n in c.actions) {
+    const act = c.actions[n], l = by[n];
+    if (l) { act.enabled = true; act.setEffectiveWeight(l.weight); act.paused = true; act.time = l.time; }
+    else { act.enabled = false; }
+  }
+  c.mixer.update(0);
+}
+function placeActor(c, a, sc, time) {
+  const yaw = a.yaw * Math.PI / 180;
+  c.root.rotation.y = yaw;
+  const sp = a.move ? rootSpeedOf(c, a.action) : 0;
+  const d = sp * Math.min(time, sc.duration);
+  const x = a.x + Math.sin(yaw) * d, z = a.z + Math.cos(yaw) * d;
+  c.root.position.set(x, 0, z);
+  c.blob.position.set(x, 0.004, z);
+}
+function evaluate() {
+  const sc = S();
+  lastLayers = [[], []];
+  chars.forEach((c, i) => {
+    const a = sc.actors[i], on = usable(c) && a.present;
+    if (c) { c.root.visible = on; c.blob.visible = on; }
+    if (!on) return;
+    if (c.actions[a.action]) { lastLayers[i] = layersFor(c, a, t); applyLayers(c, lastLayers[i]); }
+    placeActor(c, a, sc, t);
+  });
+  if (sc.cam.preset === 'follow') followUpdate();
+  markDirty();
+}
+const shownActors = sc => chars.map((c, i) => (usable(c) && sc.actors[i].present) ? i : -1).filter(i => i >= 0);
+
+/* =====================================================================
+   CAMERA
+   ===================================================================== */
+function centroid() {
+  const sc = S(), list = shownActors(sc);
+  if (!list.length) return { x: 0, y: 0, z: 0 };
+  let x = 0, z = 0; list.forEach(i => { x += chars[i].root.position.x; z += chars[i].root.position.z; });
+  return { x: x / list.length, y: 0, z: z / list.length };
+}
+function followUpdate() {
+  const p = centroid(), cm = S().cam;
+  camera.position.set(p.x + cm.pos[0], p.y + cm.pos[1], p.z + cm.pos[2]);
+  controls.target.set(p.x + cm.target[0], p.y + cm.target[1], p.z + cm.target[2]);
+}
+function applyCameraFromScene() {
+  const cm = S().cam;
+  camera.fov = cm.fov;
+  if (cm.preset === 'follow') followUpdate();
+  else { camera.position.set(...cm.pos); controls.target.set(...cm.target); }
+  camera.updateProjectionMatrix();
+  controls.update();
+  markDirty();
+}
+function choosePreset(key) {
+  const p = PRESETS[key], cm = S().cam;
+  cm.preset = key; cm.pos = [...p.pos]; cm.target = [...p.target]; cm.fov = p.fov;
+  save(); applyCameraFromScene(); syncCameraUI();
+}
+
+/* =====================================================================
+   SCENES: add, duplicate, delete, reorder, go to
+   ===================================================================== */
+const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+const totalDur = () => sum(project.scenes, s => s.duration);
+const elapsedBefore = () => sum(project.scenes.slice(0, project.current), s => s.duration);
+
+function goToScene(i, opts = {}) {
+  i = clamp(i, 0, project.scenes.length - 1);
+  project.current = i;
+  if (!opts.keepPlaying) { setPlaying(false); allPaused = false; mode = 'scene'; scrubbed = false; }
+  t = 0;
+  save();
+  setEnvironment(S().env);
+  syncSceneUI();
+  applyCameraFromScene();
+  evaluate();
+  updateFade();
+}
+function addScene() {
+  const base = newScene(project.scenes.length + 1, project.nextId++);
+  base.env = S().env; base.cam = clone(S().cam);
+  project.scenes.splice(project.current + 1, 0, base);
+  goToScene(project.current + 1);
+}
+function duplicateScene() {
+  const c = clone(S()); c.id = project.nextId++; c.title = (c.title || 'Scene') + ' copy';
+  project.scenes.splice(project.current + 1, 0, c);
+  goToScene(project.current + 1);
+}
+function deleteScene() {
+  if (project.scenes.length < 2) { msg('A project needs at least one scene.'); return; }
+  if (!confirm('Delete "' + (S().title || 'this scene') + '"?')) return;
+  project.scenes.splice(project.current, 1);
+  goToScene(Math.min(project.current, project.scenes.length - 1));
+}
+function moveScene(d) {
+  const i = project.current, j = i + d;
+  if (j < 0 || j >= project.scenes.length) return;
+  [project.scenes[i], project.scenes[j]] = [project.scenes[j], project.scenes[i]];
+  project.current = j; save(); syncSceneUI(); updateTime(); updateFade();
+}
+$('addScene').onclick = addScene;
+$('dupScene').onclick = duplicateScene;
+$('delScene').onclick = deleteScene;
+$('moveUp').onclick = () => moveScene(-1);
+$('moveDown').onclick = () => moveScene(1);
+
+$('title').oninput = e => { S().title = e.target.value; saveSoon(); renderSceneChips(); };
+$('sceneText').oninput = e => { S().text = e.target.value; saveSoon(); };
+$('duration').onchange = e => {
+  let v = parseFloat(e.target.value); if (!(v >= 1)) v = 1; if (v > 60) v = 60;
+  S().duration = v; e.target.value = v; if (t > v) t = v; save(); $('seek').max = v; evaluate(); updateTime(); renderSceneChips();
+};
+$('trans').onchange = e => { S().transitionIn = e.target.value; save(); syncSceneUI(); updateFade(); };
+$('fadeLen').onchange = e => { S().fade = Number(e.target.value); save(); updateFade(); };
+
+/* =====================================================================
+   STORY -> SCENES (manual division)
+   ===================================================================== */
+const storyBox = $('storyAll');
+storyBox.value = project.story;
+storyBox.oninput = () => { project.story = storyBox.value; saveSoon(); };
+$('brk').onclick = () => {
+  const s = storyBox.selectionStart ?? storyBox.value.length, e = storyBox.selectionEnd ?? s;
+  const ins = '\n---\n';
+  storyBox.value = storyBox.value.slice(0, s) + ins + storyBox.value.slice(e);
+  storyBox.selectionStart = storyBox.selectionEnd = s + ins.length;
+  project.story = storyBox.value; save(); storyBox.focus();
+  msg('Scene break inserted. Add more breaks, then press "Add scenes from story".');
+};
+function storySegments() { return storyBox.value.split(/^[ \t]*-{3,}[ \t]*$/m).map(s => s.trim()).filter(Boolean); }
+function makeScenes(replace) {
+  const segs = storySegments();
+  if (!segs.length) { msg('The story box is empty. Write a story first.'); return; }
+  if (replace && !confirm('Replace all ' + project.scenes.length + ' scene(s) with ' + segs.length + ' new scene(s) from the story?')) return;
+  const tpl = S();
+  const made = segs.map((seg, k) => {
+    const sc = clone(tpl);
+    sc.id = project.nextId++; sc.text = seg; sc.transitionIn = 'cut';
+    const first = seg.split('\n')[0].trim();
+    sc.title = first ? (first.length > 28 ? first.slice(0, 28) + '...' : first) : 'Scene ' + (k + 1);
+    const words = seg.split(/\s+/).filter(Boolean).length;
+    sc.duration = clamp(Math.round(words / 2.5), 3, 60);
+    return sc;
+  });
+  if (replace) { project.scenes = made; project.current = 0; }
+  else { project.scenes.splice(project.current + 1, 0, ...made); project.current = project.current + 1; }
+  goToScene(project.current);
+  msg(made.length + ' scene(s) created from the story.');
+}
+$('mkAdd').onclick = () => makeScenes(false);
+$('mkRep').onclick = () => makeScenes(true);
+$('rebuild').onclick = () => {
+  if (storyBox.value.trim() && !confirm('Replace the story text with the text of your scenes?')) return;
+  storyBox.value = project.scenes.map(s => (s.text || s.title || '').trim()).join('\n---\n');
+  project.story = storyBox.value; save(); msg('Story rebuilt from ' + project.scenes.length + ' scene(s).');
+};
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+function chip(box, items, isOn, onClick, disabledFn) {
+  box.innerHTML = '';
+  items.forEach(([key, label]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (isOn(key)) b.classList.add('on');
+    if (disabledFn && disabledFn(key)) b.disabled = true;
+    b.onclick = () => onClick(key);
+    box.appendChild(b);
+  });
+}
+function renderSceneChips() {
+  const box = $('sceneChips');
+  chip(box, project.scenes.map((s, i) => [i, (i + 1) + '. ' + (s.title || 'Untitled')]), i => i === project.current, i => goToScene(i));
+  const on = box.querySelector && box.querySelector('.on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+function syncCameraUI() {
+  const cm = S().cam;
+  chip($('camChips'), Object.entries(PRESETS).map(([k, v]) => [k, v.label]), k => cm.preset === k, choosePreset);
+  $('fov').value = cm.fov; $('fovVal').textContent = Math.round(cm.fov) + ' degrees';
+}
+
+/* ---- actor panels (one per character, fully independent) ---- */
+function actorHTML(i, a, c) {
+  const loaded = usable(c), other = 2 - i;
+  return '<h3>Character ' + (i + 1) + '</h3>' +
+    '<label class="chk"><input id="a' + i + '-present" type="checkbox"' + (a.present ? ' checked' : '') + (loaded ? '' : ' disabled') + '> Appears in this scene' + (loaded ? '' : ' (load the file first)') + '</label>' +
+    '<div id="a' + i + '-body"' + (a.present && loaded ? '' : ' hidden') + '>' +
+    '<label class="f">Action</label><div class="chips" id="a' + i + '-act"></div>' +
+    '<label class="chk"><input id="a' + i + '-repeat" type="checkbox"> Repeat the action to fill the scene</label>' +
+    '<p id="a' + i + '-note"></p>' +
+    '<div class="grid2"><div><label class="f" for="a' + i + '-yaw">Facing</label><select id="a' + i + '-yaw">' +
+      '<option value="" disabled>Custom angle</option>' + YAWS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('') + '</select></div>' +
+    '<div><label class="f" for="a' + i + '-yawr">Fine angle: <span id="a' + i + '-yawv"></span></label><input id="a' + i + '-yawr" type="range" min="-180" max="180" step="1"></div></div>' +
+    '<label class="f" for="a' + i + '-x">Start: left / right <span id="a' + i + '-xv"></span></label><input id="a' + i + '-x" type="range" min="-8" max="8" step="0.05">' +
+    '<label class="f" for="a' + i + '-z">Start: back / toward camera <span id="a' + i + '-zv"></span></label><input id="a' + i + '-z" type="range" min="-8" max="8" step="0.05">' +
+    '<label class="chk"><input id="a' + i + '-move" type="checkbox"> Move across the floor while walking or running</label>' +
+    '<div class="grid2"><button id="a' + i + '-center">Center the path</button><button id="a' + i + '-face">Face Character ' + other + '</button></div>' +
+    '</div>';
+}
+function buildActors() {
+  const sc = S(), box = $('actors');
+  box.innerHTML = '';
+  for (let i = 0; i < 2; i++) {
+    const d = document.createElement('div'); d.className = 'slot'; d.id = 'actor' + i;
+    d.innerHTML = actorHTML(i, sc.actors[i], chars[i]);
+    box.appendChild(d);
+    bindActor(i);
+  }
+}
+function bindActor(i) {
+  const sc = S(), a = sc.actors[i], c = chars[i], q = s => $('a' + i + '-' + s);
+  const refresh = () => { save(); buildActors(); evaluate(); syncTransport(); updateStatusSoon(); };
+  q('present').onchange = e => { a.present = e.target.checked; save(); syncSceneUI(); evaluate(); };
+  chip(q('act'), ACTIONS.map(x => [x, x]), k => a.action === k, k => { a.action = k; a.repeat = LOOPING.has(k); if (!a.repeat) a.move = false; refresh(); }, k => !(c && c.actions && c.actions[k]));
+  q('repeat').checked = a.repeat;
+  q('repeat').disabled = LOOPING.has(a.action);
+  q('repeat').onchange = e => { a.repeat = e.target.checked; refresh(); };
+  q('note').textContent = LOOPING.has(a.action) ? a.action + ' repeats for as long as the scene runs.' : (a.repeat ? 'The action repeats until the scene ends.' : 'The action plays once, then the character returns to Idle.');
+  const yawSel = q('yaw'), yawR = q('yawr');
+  const setYawUI = () => { yawSel.value = YAWS.some(y => Number(y[0]) === a.yaw) ? String(a.yaw) : ''; yawR.value = a.yaw; q('yawv').textContent = a.yaw + ' degrees'; };
+  setYawUI();
+  yawSel.onchange = e => { a.yaw = Number(e.target.value); setYawUI(); saveSoon(); evaluate(); };
+  yawR.oninput = e => { a.yaw = Number(e.target.value); setYawUI(); saveSoon(); evaluate(); };
+  const setPosUI = () => { q('x').value = a.x; q('z').value = a.z; q('xv').textContent = a.x.toFixed(2); q('zv').textContent = a.z.toFixed(2); };
+  setPosUI();
+  q('x').oninput = e => { a.x = Number(e.target.value); setPosUI(); saveSoon(); evaluate(); };
+  q('z').oninput = e => { a.z = Number(e.target.value); setPosUI(); saveSoon(); evaluate(); };
+  const canMove = c && ['Walk', 'Run'].includes(a.action);
+  q('move').checked = a.move && canMove; q('move').disabled = !canMove;
+  q('move').onchange = e => { a.move = e.target.checked; refresh(); };
+  q('center').disabled = !(canMove && a.move);
+  q('center').onclick = () => {                                   // put the middle of the walk at the middle of the frame
+    const sp = rootSpeedOf(c, a.action), dist = sp * sc.duration, r = a.yaw * Math.PI / 180;
+    const fx = Math.sin(r), fz = Math.cos(r), nx = Math.cos(r), nz = -Math.sin(r);
+    const lat = a.x * nx + a.z * nz;
+    a.x = clamp(nx * lat - fx * dist / 2, -8, 8); a.z = clamp(nz * lat - fz * dist / 2, -8, 8);
+    save(); setPosUI(); evaluate();
+  };
+  const o = sc.actors[1 - i], oc = chars[1 - i];
+  q('face').disabled = !(usable(oc) && o.present) || (o.x === a.x && o.z === a.z);
+  q('face').onclick = () => { a.yaw = clamp(Math.round(Math.atan2(o.x - a.x, o.z - a.z) * 180 / Math.PI), -180, 180); save(); setYawUI(); evaluate(); };
+}
+
+function syncSceneUI() {
+  const sc = S();
+  renderSceneChips();
+  $('title').value = sc.title; $('sceneText').value = sc.text;
+  $('duration').value = sc.duration; $('seek').max = sc.duration;
+  $('trans').value = sc.transitionIn; $('fadeLen').value = String(sc.fade);
+  $('fadeBox').hidden = sc.transitionIn !== 'fade';
+  buildActors();
+  chip($('envChips'), Object.entries(ENVS), k => sc.env === k, k => { sc.env = k; save(); setEnvironment(k); syncSceneUI(); });
+  $('aspect').value = project.aspect; $('quality').value = String(project.quality);
+  $('delScene').disabled = project.scenes.length < 2;
+  $('moveUp').disabled = project.current === 0;
+  $('moveDown').disabled = project.current >= project.scenes.length - 1;
+  syncCameraUI();
+  syncTransport();
+  updateTime();
+  const any = shownActors(sc).length > 0;
+  showBanner(any ? '' : 'Nothing to show in this scene yet. Open "1. Characters" to load your files, then turn a character on under "4. Characters in this scene".');
+}
+
+$('fov').oninput = e => { const v = Number(e.target.value); S().cam.fov = v; camera.fov = v; camera.updateProjectionMatrix(); $('fovVal').textContent = v + ' degrees'; markDirty(); };
+$('fov').onchange = () => save();
+$('saveView').onclick = () => {
+  const cm = S().cam; cm.preset = null; cm.fov = camera.fov;
+  cm.pos = camera.position.toArray(); cm.target = controls.target.toArray();
+  save(); syncCameraUI(); msg('View saved for this scene.');
+};
+$('revertView').onclick = () => { applyCameraFromScene(); msg('Back to the saved view.'); };
+$('aspect').onchange = e => { project.aspect = e.target.value; save(); layoutViewport(); };
+$('quality').onchange = e => { project.quality = Number(e.target.value); save(); layoutViewport(); };
+$('loop').onchange = e => { loopPlay = e.target.checked; };
+
+/* =====================================================================
+   TRANSPORT, TRANSITIONS, PLAY ALL
+   ===================================================================== */
+function fadeAlpha() {
+  if (!(playing || scrubbed)) return 0;
+  const sc = S(), i = project.current;
+  let a = 0;
+  if (sc.transitionIn === 'fade') a = Math.max(a, 1 - t / (sc.fade / 2));
+  const nx = project.scenes[i + 1];
+  if (nx && nx.transitionIn === 'fade') a = Math.max(a, 1 - (sc.duration - t) / (nx.fade / 2));
+  return clamp(a, 0, 1);
+}
+function updateFade() { $('fade').style.opacity = String(fadeAlpha()); }
+function syncTransport() {
+  const sceneOK = shownActors(S()).length > 0;
+  const allOK = project.scenes.some(sc => shownActors(sc).length > 0);
+  $('play').disabled = !sceneOK; $('playAll').disabled = !allOK;
+  $('stop').disabled = !(sceneOK || allOK); $('seek').disabled = !sceneOK;
+  if (typeof syncExport === 'function') syncExport();
+  $('play').textContent = (playing && mode === 'scene') ? 'Pause' : 'Play scene';
+  $('playAll').textContent = (playing && mode === 'all') ? 'Pause' : (allPaused ? 'Resume all' : 'Play all');
+}
+function setPlaying(v) { playing = v; syncTransport(); markDirty(); }
+function startScene() {
+  if (playing && mode === 'scene') { setPlaying(false); return; }
+  if (playing) setPlaying(false);
+  mode = 'scene'; allPaused = false; scrubbed = false;
+  if (t >= S().duration - 0.001) t = 0;
+  setPlaying(true);
+}
+function startAll() {
+  if (playing && mode === 'all') { allPaused = true; setPlaying(false); return; }
+  if (playing) setPlaying(false);
+  if (!(allPaused && mode === 'all')) { goToScene(0); }
+  mode = 'all'; allPaused = false; scrubbed = false;
+  setPlaying(true);
+}
+$('play').onclick = startScene;
+$('playAll').onclick = startAll;
+$('stop').onclick = () => { setPlaying(false); mode = 'scene'; allPaused = false; scrubbed = false; t = 0; syncTransport(); evaluate(); applyCameraFromScene(); updateTime(); updateFade(); };
+$('seek').oninput = e => { setPlaying(false); scrubbed = true; t = Number(e.target.value); evaluate(); updateTime(); updateFade(); };
+function updateTime() {
+  const d = S().duration;
+  $('seek').value = Math.min(t, d);
+  $('tlabel').textContent = 'Scene ' + (project.current + 1) + ' of ' + project.scenes.length + ': ' + t.toFixed(2) + ' / ' + d.toFixed(2) +
+    ' s | whole video ' + (elapsedBefore() + Math.min(t, d)).toFixed(1) + ' / ' + totalDur().toFixed(1) + ' s';
+}
+
+/* =====================================================================
+   STATUS PANEL
+   ===================================================================== */
+function sampleMotion(c, dtScene) {
+  c.root.updateMatrixWorld(true);
+  const now = c.pts.map(b => b.getWorldPosition(new THREE.Vector3()));
+  if (c.prevP.length === now.length && dtScene > 0) {
+    let s = 0; for (let k = 0; k < now.length; k++) s += now[k].distanceTo(c.prevP[k]);
+    c.motion = s / now.length / dtScene;
+  } else if (dtScene <= 0) c.motion = 0;
+  c.prevP = now;
+  if (c.hips) c.hipsY = c.hips.getWorldPosition(new THREE.Vector3()).y;
+  if (c.head) {
+    const q = c.head.getWorldQuaternion(new THREE.Quaternion());
+    if (c.prevQ && dtScene > 0) c.headRot = q.angleTo(c.prevQ) / dtScene * 180 / Math.PI; else if (dtScene <= 0) c.headRot = 0;
+    c.prevQ = q;
+  }
+}
+let statusPending = 0;
+const updateStatusSoon = () => { statusPending = 1; };
+function renderStatus(fps) {
+  const sc = S();
+  const rows = [];
+  const add = (k, v, cls) => rows.push('<dt>' + k + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</dd>');
+  add('Scene', (project.current + 1) + ' of ' + project.scenes.length + ' (' + (mode === 'all' ? 'Play all' : 'single scene') + ')');
+  add('Scene time', t.toFixed(2) + ' of ' + sc.duration.toFixed(2) + ' s');
+  add('State', playing ? 'Playing' : 'Paused or stopped', playing ? 'ok' : 'warn');
+  for (let i = 0; i < 2; i++) {
+    const c = chars[i], a = sc.actors[i];
+    if (!usable(c)) { add('Character ' + (i + 1), 'not loaded', 'warn'); continue; }
+    if (!a.present) { add('Character ' + (i + 1), 'not in this scene'); continue; }
+    const ly = lastLayers[i][0];
+    add('Character ' + (i + 1), a.action + (ly ? ', clip ' + ly.time.toFixed(2) + ' s (repeat ' + ly.loop + ')' : ''));
+    add('  blend', lastLayers[i].map(l => l.name + ' ' + Math.round(l.weight * 100) + '%').join(', ') || '—');
+    const mv = playing && (c.motion > 0.002 || c.headRot > 2);
+    add('  bones moving', playing ? (mv ? 'yes' : 'no') + ' (' + c.motion.toFixed(3) + ' units/s, head ' + c.headRot.toFixed(0) + ' deg/s)' : 'press Play to measure', playing ? (mv ? 'ok' : 'warn') : '');
+    add('  position', c.root.position.x.toFixed(2) + ', ' + c.root.position.z.toFixed(2) + ', facing ' + a.yaw + ' deg');
+  }
+  add('Camera', sc.cam.preset ? PRESETS[sc.cam.preset].label : 'Custom saved view');
+  add('Display', fps ? fps + ' frames per second' : '—');
+  add('Graphics textures', String(renderer.info.memory.textures));
+  $('stat').innerHTML = rows.join('');
+}
+
+/* =====================================================================
+   SELF-CHECK (real measurements, nothing pre-written)
+   ===================================================================== */
+$('check').onclick = async () => {
+  const out = $('checkOut'); out.hidden = false; out.textContent = 'Running...\n';
+  const wasPlaying = playing; setPlaying(false);
+  const lines = []; let fails = 0;
+  const loaded = chars.filter(Boolean);
+  if (!loaded.length) { out.textContent = 'No characters are loaded. Load at least one file first.'; return; }
+  for (const c of loaded) {
+    lines.push('Character ' + (c.slot + 1) + ' (' + c.name + ')');
+    lines.push('  skeleton: ' + c.boneCount + ' bones | tracks bound: ' + c.binding.ok + '/' + c.binding.total);
+    if (!c.skinned || c.binding.ok !== c.binding.total) { lines.push('  FAIL: skeleton or bindings are wrong'); fails++; }
+    c.root.visible = true;
+    for (const name of ACTIONS) {
+      if (!c.actions[name]) { lines.push('  ' + name + ': FAIL (clip missing)'); fails++; continue; }
+      const dur = c.actions[name].getClip().duration;
+      let path = 0, prev = null, rot = 0, prevQ = null, ymin = 9, ymax = -9;
+      for (let k = 0; k <= 24; k++) {
+        applyLayers(c, [{ name, time: Math.min(dur * k / 24, dur - EPS), weight: 1 }]);
+        c.root.updateMatrixWorld(true);
+        const now = c.pts.map(b => b.getWorldPosition(new THREE.Vector3()));
+        if (prev) for (let i = 0; i < now.length; i++) path += now[i].distanceTo(prev[i]);
+        prev = now;
+        const q = c.head.getWorldQuaternion(new THREE.Quaternion());
+        if (prevQ) rot += q.angleTo(prevQ) * 180 / Math.PI;
+        prevQ = q;
+        const hy = c.hips.getWorldPosition(new THREE.Vector3()).y; ymin = Math.min(ymin, hy); ymax = Math.max(ymax, hy);
+      }
+      const need = name === 'Idle' ? 0.01 : 0.05;
+      const pass = path > need || rot > 5;
+      if (!pass) fails++;
+      lines.push('  ' + name.padEnd(8) + (pass ? 'PASS' : 'FAIL') + '  bone travel ' + path.toFixed(2) + ' | head turn ' + rot.toFixed(0) + ' deg | hips height range ' + (ymax - ymin).toFixed(3));
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  lines.push('');
+  lines.push(fails ? fails + ' check(s) FAILED' : 'All checks passed.');
+  out.textContent = lines.join('\n');
+  evaluate(); setPlaying(wasPlaying);
+};
+
+/* =====================================================================
+   STAGE 3: VIDEO EXPORT
+   Renders the whole timeline one frame at a time (not in real time), so the result is always
+   exactly 30 frames per second and exactly as long as the scenes, whatever the phone's speed.
+   Order of encoders tried: MP4 (H.264) -> WebM (VP9/VP8) -> live recorder fallback.
+   A file is only ever named .mp4 when its container really is MP4.
+   ===================================================================== */
+const FPS = 30;
+let exportResult = null;       // { blob, url, ext, label, note }
+let exportCancel = false;
+let wakeLock = null;
+const yieldNow = (() => { const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return () => new Promise(r => { q.push(r); ch.port2.postMessage(0); }); })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const exMsg = (t, cls) => { const e = $('exStatus'); e.textContent = t || ''; e.className = cls || ''; };
+const exSize = () => $('exRes').value.split('x').map(Number);
+
+function timeline() {
+  const list = []; let start = 0;
+  project.scenes.forEach((sc, i) => { const n = Math.max(1, Math.round(sc.duration * FPS)); list.push({ i, start, n }); start += n; });
+  return { list, total: start };
+}
+// same rule as fadeAlpha(), but for any scene and time, so the video matches Play all exactly
+function fadeAt(i, tt) {
+  const sc = project.scenes[i];
+  let a = 0;
+  if (sc.transitionIn === 'fade') a = Math.max(a, 1 - tt / (sc.fade / 2));
+  const nx = project.scenes[i + 1];
+  if (nx && nx.transitionIn === 'fade') a = Math.max(a, 1 - (sc.duration - tt) / (nx.fade / 2));
+  return clamp(a, 0, 1);
+}
+
+/* ---------- encoders ---------- */
+async function loadMuxer(url) {
+  const mod = await import(url);
+  const M = mod.Muxer || (mod.default && mod.default.Muxer), T = mod.ArrayBufferTarget || (mod.default && mod.default.ArrayBufferTarget);
+  if (!M || !T) throw new Error('muxer library did not load correctly');
+  return { Muxer: M, ArrayBufferTarget: T };
+}
+async function webCodecsSink(W, H, family) {
+  if (!('VideoEncoder' in window) || !('VideoFrame' in window)) throw new Error('WebCodecs is not available');
+  const bitrate = W * H >= 1920 * 1080 ? 8e6 : 5e6;
+  const cands = family === 'mp4' ? ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.640034'] : ['vp09.00.40.08', 'vp8'];
+  let cfg = null;
+  for (const codec of cands) {
+    const c = { codec, width: W, height: H, bitrate, framerate: FPS };
+    if (family === 'mp4') c.avc = { format: 'avc' };
+    try { const s = await VideoEncoder.isConfigSupported(c); if (s && s.supported) { cfg = c; break; } } catch (e) { /* try next */ }
+  }
+  if (!cfg) throw new Error((family === 'mp4' ? 'H.264' : 'VP9/VP8') + ' encoding is not supported at ' + W + 'x' + H);
+  const { Muxer, ArrayBufferTarget } = await loadMuxer(family === 'mp4' ? 'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm' : 'https://cdn.jsdelivr.net/npm/webm-muxer@5/+esm');
+  const target = new ArrayBufferTarget();
+  const video = family === 'mp4' ? { codec: 'avc', width: W, height: H } : { codec: cfg.codec === 'vp8' ? 'V_VP8' : 'V_VP9', width: W, height: H, frameRate: FPS };
+  const muxer = new Muxer(family === 'mp4' ? { target, video, fastStart: 'in-memory', firstTimestampBehavior: 'offset' } : { target, video, firstTimestampBehavior: 'offset' });
+  let err = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (e) { err = e; } }, error: e => { err = e; } });
+  enc.configure(cfg);
+  return {
+    name: family === 'mp4' ? 'MP4 (H.264)' : 'WebM (' + (cfg.codec === 'vp8' ? 'VP8' : 'VP9') + ')',
+    ext: family === 'mp4' ? 'mp4' : 'webm', mime: family === 'mp4' ? 'video/mp4' : 'video/webm',
+    async add(k, canvas) {
+      if (err) throw err;
+      while (enc.encodeQueueSize > 6) { await yieldNow(); if (err) throw err; }
+      const fr = new VideoFrame(canvas, { timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      enc.encode(fr, { keyFrame: k % 60 === 0 });
+      fr.close();
+    },
+    async finish() { await enc.flush(); if (err) throw err; enc.close(); muxer.finalize(); return new Blob([target.buffer], { type: this.mime }); },
+    abort() { try { enc.close(); } catch (e) { /* already closed */ } }
+  };
+}
+async function recorderSink(W, H, canvas, wantMp4) {
+  if (!window.MediaRecorder || !canvas.captureStream) throw new Error('MediaRecorder is not available');
+  const list = wantMp4 ? ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const mime = list.find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) throw new Error((wantMp4 ? 'MP4' : 'WebM') + ' recording is not supported');
+  const stream = canvas.captureStream(0), track = stream.getVideoTracks()[0];
+  if (!track || !track.requestFrame) throw new Error('canvas capture is not supported');
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W * H >= 1920 * 1080 ? 8e6 : 5e6 });
+  const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.start(1000);
+  const t0 = performance.now();
+  const isMp4 = mime.startsWith('video/mp4');
+  return {
+    name: (isMp4 ? 'MP4' : 'WebM') + ' (live recorder)', ext: isMp4 ? 'mp4' : 'webm', mime: isMp4 ? 'video/mp4' : 'video/webm', live: true,
+    async add(k) { const due = t0 + k * 1000 / FPS; while (performance.now() < due) await sleep(Math.min(8, due - performance.now())); track.requestFrame(); },
+    async finish() {
+      await sleep(150);
+      const done = new Promise(r => { rec.onstop = r; });
+      rec.stop(); await done;
+      return new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' });
+    },
+    abort() { try { rec.stop(); } catch (e) { /* not recording */ } }
+  };
+}
+const SINK_ORDER = [
+  ['MP4 (H.264)', (W, H) => webCodecsSink(W, H, 'mp4')],
+  ['WebM', (W, H) => webCodecsSink(W, H, 'webm')],
+  ['MP4 (live recorder)', (W, H, c) => recorderSink(W, H, c, true)],
+  ['WebM (live recorder)', (W, H, c) => recorderSink(W, H, c, false)]
+];
+
+/* ---------- render one pass with one encoder ---------- */
+async function renderPass(sink, W, H, out, ctx, tl) {
+  const t0 = performance.now();
+  let k = 0;
+  for (const s of tl.list) {
+    project.current = s.i;
+    setEnvironment(S().env);
+    applyCameraFromScene();
+    for (let f = 0; f < s.n; f++, k++) {
+      if (exportCancel) throw new Error('__cancel__');
+      t = f / FPS;                                  // scene time
+      evaluate();                                   // both characters: their own action, position, facing; follow camera
+      controls.update();
+      renderer.render(scene, camera);
+      ctx.drawImage(renderer.domElement, 0, 0, W, H);
+      const a = fadeAt(s.i, t);
+      if (a > 0) { ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(4) + ')'; ctx.fillRect(0, 0, W, H); }
+      await sink.add(k, out);
+      if (k % 4 === 3) {
+        const el = (performance.now() - t0) / 1000, eta = el / (k + 1) * (tl.total - k - 1);
+        $('exProg').value = (k + 1) / tl.total;
+        exMsg('Rendering scene ' + (s.i + 1) + ' of ' + tl.list.length + ' | frame ' + (k + 1) + ' of ' + tl.total + ' | about ' + Math.ceil(eta) + ' s left' + (sink.live ? ' (live recording, keep this page open)' : ''));
+        await yieldNow();
+      }
+    }
+  }
+  $('exProg').value = 1;
+  exMsg('Finishing the file...');
+  return sink.finish();
+}
+
+async function renderVideo() {
+  if (exporting) return;
+  const [W, H] = exSize();
+  const tl = timeline();
+  if (!project.scenes.some(sc => shownActors(sc).length > 0)) { exMsg('Nothing to render yet: load a character and turn it on in a scene.', 'warn'); return; }
+  const maxTex = renderer.capabilities.maxTextureSize || 4096;
+  if (Math.max(W, H) > maxTex) { exMsg('This device cannot draw ' + W + 'x' + H + ' (limit ' + maxTex + '). Pick a smaller size.', 'bad'); return; }
+  setPlaying(false);
+  const keep = { current: project.current, t, mode, allPaused, scrubbed };
+  if (exportResult) { URL.revokeObjectURL(exportResult.url); exportResult = null; }
+  exporting = true; exportCancel = false;
+  syncExport();
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { wakeLock = null; }
+  const notes = [];
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);                 // export size; on-screen size stays the same
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    controls.enabled = false;
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const ctx = out.getContext('2d', { alpha: false });
+    let blob = null, used = null;
+    for (const [label, make] of SINK_ORDER) {
+      let sink = null;
+      try {
+        exMsg('Starting ' + label + '...');
+        sink = await make(W, H, out);
+        blob = await renderPass(sink, W, H, out, ctx, tl);
+        used = sink; break;
+      } catch (e) {
+        if (sink) sink.abort();
+        if (e && e.message === '__cancel__') throw e;
+        notes.push(label + ': ' + (e && e.message || e));
+        blob = null;
+      }
+    }
+    if (!blob || !used) throw new Error('No video format worked on this device.\n' + notes.join('\n'));
+    if (!blob.size) throw new Error('The video file came out empty.');
+    const url = URL.createObjectURL(blob);
+    exportResult = { blob, url, ext: used.ext, label: used.ext === 'mp4' ? 'MP4' : 'WebM', name: used.name };
+    exMsg('Done: ' + used.name + ', ' + W + 'x' + H + ', ' + FPS + ' fps, ' + (tl.total / FPS).toFixed(1) + ' s, ' + (blob.size / 1e6).toFixed(1) + ' MB.' +
+      (used.ext === 'webm' ? '\nThis browser could not make MP4, so this is a real WebM file.' : '') +
+      (used.live ? '\nMade by the live recorder: if the phone was slow, motion may look slower than planned.' : '') +
+      (notes.length ? '\nSkipped: ' + notes.join(' | ') : ''), 'ok');
+  } catch (e) {
+    exMsg(e && e.message === '__cancel__' ? 'Cancelled.' : 'Export failed: ' + (e && e.message || e), e && e.message === '__cancel__' ? 'warn' : 'bad');
+  } finally {
+    try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ }
+    wakeLock = null;
+    exporting = false; controls.enabled = true;
+    project.current = keep.current; mode = keep.mode; allPaused = keep.allPaused; scrubbed = keep.scrubbed;
+    layoutViewport();
+    setEnvironment(S().env); applyCameraFromScene(); t = keep.t; evaluate(); updateTime(); updateFade();
+    syncSceneUI();
+    syncExport();
+  }
+}
+
+function downloadVideo() {
+  if (!exportResult) return;
+  const a = document.createElement('a');
+  a.href = exportResult.url;
+  a.download = 'story-' + new Date().toISOString().slice(0, 10) + '-' + exSize().join('x') + '.' + exportResult.ext;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function probeExport() {
+  const [W, H] = exSize();
+  const parts = [];
+  let mp4 = false, webm = false;
+  if ('VideoEncoder' in window && 'VideoFrame' in window) {
+    for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.420028']) {
+      try { const s = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 5e6, framerate: FPS, avc: { format: 'avc' } }); if (s.supported) { mp4 = true; break; } } catch (e) { /* next */ }
+    }
+    for (const codec of ['vp09.00.40.08', 'vp8']) {
+      try { const s = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 5e6, framerate: FPS }); if (s.supported) { webm = true; break; } } catch (e) { /* next */ }
+    }
+  }
+  parts.push(mp4 ? 'MP4 (H.264): available' : 'MP4 (H.264): not available here' + ((window.MediaRecorder && MediaRecorder.isTypeSupported('video/mp4')) ? ' (live recorder may work)' : ''));
+  parts.push(webm ? 'WebM: available as fallback' : (window.MediaRecorder ? 'WebM: live recorder fallback' : 'WebM: not available'));
+  $('exSupport').textContent = parts.join(' | ');
+  const [aw, ah] = project.aspect.split(':').map(Number);
+  $('exNote').textContent = (Math.abs(aw / ah - W / H) > 0.01)
+    ? 'The preview frame shape is ' + project.aspect + ' but this export is ' + (W > H ? '16:9' : '9:16') + '. The video will be framed for the export shape. Change "Frame shape" in Camera to preview it exactly.'
+    : '';
+}
+function syncExport() {
+  const can = project.scenes.some(sc => shownActors(sc).length > 0);
+  $('exRender').disabled = exporting || !can;
+  $('exCancel').disabled = !exporting;
+  $('exRes').disabled = exporting;
+  $('exportOpen').disabled = exporting;
+  $('exDownload').disabled = !exportResult || exporting;
+  $('exDownload').textContent = exportResult ? 'Download ' + exportResult.label : 'Download MP4';
+  $('exProg').hidden = !exporting && !exportResult;
+  [...document.querySelectorAll('main > *')].forEach(el => {
+    if (el.tagName === 'HEADER' || el.id === 'view' || el.id === 'exportBox') return;
+    el.inert = exporting;
+  });
+}
+$('exportOpen').onclick = () => { const b = $('exportBox'); b.open = true; probeExport(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('exportBox').addEventListener('toggle', () => { if ($('exportBox').open) probeExport(); });
+$('exRes').onchange = probeExport;
+$('exRender').onclick = renderVideo;
+$('exCancel').onclick = () => { exportCancel = true; };
+$('exDownload').onclick = downloadVideo;
+window.addEventListener('beforeunload', e => { if (exporting) { e.preventDefault(); e.returnValue = ''; } });
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+const clock = new THREE.Clock();
+let acc = 0, fpsT = 0, frames = 0, fpsShown = 0;
+renderer.setAnimationLoop(() => {
+  if (exporting) { clock.getDelta(); return; }          // the export drives rendering itself
+  const dt = Math.min(0.1, clock.getDelta());
+  if (playing) {
+    t += dt * speed;
+    const sc = S();
+    if (t >= sc.duration) {
+      const over = t - sc.duration;
+      if (mode === 'all') {
+        if (project.current < project.scenes.length - 1) { goToScene(project.current + 1, { keepPlaying: true }); t = Math.min(over, S().duration); }
+        else if (loopPlay) { goToScene(0, { keepPlaying: true }); t = Math.min(over, S().duration); }
+        else { t = sc.duration; setPlaying(false); allPaused = false; mode = 'scene'; syncTransport(); }
+      } else if (loopPlay) t = over % sc.duration;
+      else { t = sc.duration; setPlaying(false); }
+    }
+    evaluate(); updateTime(); updateFade();
+  }
+  if (controls.update()) markDirty(2);
+  if (playing || dirty > 0) {
+    renderer.render(scene, camera);
+    frames++; fpsT += dt;
+    if (!playing) dirty--;
+  }
+  acc += dt;
+  if (acc >= 0.2) {
+    if (playing) shownActors(S()).forEach(i => sampleMotion(chars[i], acc * speed));
+    else shownActors(S()).forEach(i => { chars[i].motion = 0; chars[i].headRot = 0; });
+    if (fpsT >= 1 && playing) { fpsShown = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+    if (!playing) { frames = 0; fpsT = 0; }
+    if (playing || statusPending || dirty > 0 || acc >= 1) { renderStatus(fpsShown); statusPending = 0; }
+    acc = 0;
+  }
+});
+
+// handles used by the automated tests
+window.studioDebug = { scene, renderer, renderVideo, get exportResult() { return exportResult; }, project, chars, get t() { return t; }, get playing() { return playing; }, get mode() { return mode; }, fadeAlpha, lastLayers: () => lastLayers };
+
+/* =====================================================================
+   START
+   ===================================================================== */
+(async function start() {
+  layoutViewport();
+  setEnvironment(S().env);
+  renderSlots();
+  syncSceneUI();
+  applyCameraFromScene();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* optional */ }
+  try { await DB.open(); dbOK = true; } catch (e) { dbOK = false; msg('This browser cannot remember files, so you will pick them each time.'); }
+  if (dbOK) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const rec = await DB.get('char' + i);
+        if (rec && rec.blob) {
+          const f = (rec.blob instanceof File) ? rec.blob : new File([rec.blob], rec.name || ('character' + (i + 1) + '.glb'));
+          savedOnPhone[i] = true; await loadCharacter(i, f, false);
+        }
+      } catch (e) { msg('Could not read the saved file for Character ' + (i + 1) + '.'); }
+    }
+  }
+  renderSlots(); syncSceneUI(); evaluate(); applyCameraFromScene();
+})();
+</script>
+</body>
+</html>
